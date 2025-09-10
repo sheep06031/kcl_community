@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.kcl_community.mapper.UserMapper">
+
+    <!-- Role -->
+    <resultMap id="RoleResultMap" type="com.example.kcl_community.entity.Role">
+        <id property="roleId" column="role_id"/>
+        <result property="roleName" column="role_name"/>
+    </resultMap>
+
+    <!-- UserRole -->
+    <resultMap id="UserRoleResultMap" type="com.example.kcl_community.entity.UserRole">
+        <id property="userRoleId" column="user_role_id"/>
+        <result property="userId" column="urt_user_id"/>
+        <result property="roleId" column="urt_role_id"/>
+        <result property="createDt" column="urt_create_dt"/>
+        <result property="updateDt" column="urt_update_dt"/>
+        <association property="role" resultMap="RoleResultMap"/>
+    </resultMap>
+
+    <!-- Faculty -->
+    <resultMap id="FacultyResultMap" type="com.example.kcl_community.entity.Faculty">
+        <id property="facultyId" column="faculty_id"/>
+        <result property="name" column="faculty_name"/>
+    </resultMap>
+
+    <!-- Programme -->
+    <resultMap id="ProgrammeResultMap" type="com.example.kcl_community.entity.Programme">
+        <id property="programmeId" column="programme_id"/>
+        <result property="name" column="programme_name"/>
+        <association property="faculty" resultMap="FacultyResultMap"/>
+    </resultMap>
+
+    <!-- UserInfo -->
+    <resultMap id="UserInfoResultMap" type="com.example.kcl_community.entity.UserInfo">
+        <id property="userId" column="uit_user_id"/>
+        <result property="yearOfStudy" column="uit_year_of_study"/>
+        <result property="status" column="uit_status"/>
+        <association property="programme" resultMap="ProgrammeResultMap"/>
+    </resultMap>
+
+    <!-- User -->
+    <resultMap id="UserResultMap" type="com.example.kcl_community.entity.User">
+        <id property="userId" column="user_id"/>
+        <result property="email" column="email"/>
+        <result property="password" column="password"/>
+        <result property="createDt" column="create_dt"/>
+        <result property="updateDt" column="update_dt"/>
+        <association property="userInfo" resultMap="UserInfoResultMap"/>
+        <collection property="userRoles" resultMap="UserRoleResultMap"/>
+    </resultMap>
+
+    <insert id="addUser" useGeneratedKeys="true" keyProperty="userId">
+        insert into
+            user_tb
+        values (0,  #{email}, #{password}, now(), null)
+    </insert>
+
+
+    <select id="getUserByUserId" resultMap="UserResultMap">
+        SELECT
+            ut.user_id,
+            ut.email,
+            ut.password,
+            ut.create_dt,
+            ut.update_dt,
+
+            ui.user_id AS uit_user_id,
+            ui.year_of_study AS uit_year_of_study,
+            ui.status AS uit_status,
+
+            p.programme_id,
+            p.name AS programme_name,
+
+            f.faculty_id,
+            f.name AS faculty_name,
+
+            urt.user_role_id,
+            urt.user_id AS urt_user_id,
+            urt.role_id AS urt_role_id,
+            urt.create_dt AS urt_create_dt,
+            urt.update_dt AS urt_update_dt,
+
+            rt.role_id,
+            rt.role_name
+        FROM user_tb ut
+            LEFT JOIN user_info_tb ui ON ui.user_id = ut.user_id
+            LEFT JOIN programme_tb p ON p.programme_id = ui.programme_id
+            LEFT JOIN faculty_tb f ON f.faculty_id = p.faculty_id
+            LEFT JOIN user_role_tb urt ON urt.user_id = ut.user_id
+            LEFT JOIN role_tb rt ON rt.role_id = urt.role_id
+        WHERE ut.user_id = #{userId}
+    </select>
+    <select id="getUserByEmail" resultMap="UserResultMap">
+        select
+            ut.user_id,
+            ut.email,
+            ut.password,
+            ut.create_dt,
+            ut.update_dt,
+
+            ui.user_id       AS uit_user_id,
+            ui.programme_id  AS programme_id,
+            ui.year_of_study AS uit_year_of_study,
+            ui.status        AS uit_status,
+
+            pt.programme_id,
+            pt.name          AS programme_name,
+            ft.faculty_id,
+            ft.name          AS faculty_name,
+
+            urt.user_role_id,
+            urt.user_id AS urt_user_id,
+            urt.role_id AS urt_role_id,
+            urt.create_dt AS urt_create_dt,
+            urt.update_dt AS urt_update_dt,
+
+            rt.role_id,
+            rt.role_name
+        from
+            user_tb ut
+            left join user_info_tb ui ON ui.user_id = ut.user_id
+            left join programme_tb pt ON pt.programme_id = ui.programme_id
+            left join faculty_tb ft ON ft.faculty_id = pt.faculty_id
+            left join user_role_tb urt on urt.user_id = ut.user_id
+            left join role_tb rt on rt.role_id = urt.role_id
+        where
+            ut.email = #{email}
+    </select>
+
+
+</mapper>
